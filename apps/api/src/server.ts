@@ -6,6 +6,8 @@ import { ZodError } from 'zod';
 import { config } from './config.js';
 import { runMigrations } from './migrate.js';
 import { projectsRoutes } from './routes/projects.js';
+import { reportsRoutes } from './routes/reports.js';
+import { fixesRoutes } from './routes/fixes.js';
 
 const app = Fastify({
   logger: {
@@ -58,6 +60,8 @@ app.setErrorHandler((error, _req, reply) => {
 app.get('/api/health', async () => ({ ok: true }));
 
 await app.register(projectsRoutes);
+await app.register(reportsRoutes);
+await app.register(fixesRoutes);
 
 async function start(): Promise<void> {
   await runMigrations();
