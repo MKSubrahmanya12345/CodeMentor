@@ -1,0 +1,36 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      WORKSPACES_DIR: /data/workspaces
+      DB_PATH: /data/db/repomind.db
+      PORT: "8000"
+      HOME: /tmp
+    ports:
+      - "8000:8000"
+    volumes:
+      - repomind_workspaces:/data/workspaces
+      - repomind_db:/data/db
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  repomind_workspaces:
+  repomind_db:
