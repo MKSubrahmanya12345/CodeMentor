@@ -1,94 +1,36 @@
 services:
-  postgres:
-    image: postgres:16
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: codementor
-      POSTGRES_PASSWORD: codementor
-      POSTGRES_DB: codementor
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U codementor -d codementor"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  redis:
-    image: redis:7
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  api:
+  backend:
     build:
-      context: .
-      dockerfile: apps/api/Dockerfile
+      context: ./backend
+      dockerfile: Dockerfile
     restart: unless-stopped
     env_file:
       - .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgres://codementor:codementor@postgres:5432/codementor}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
-      PORT: ${PORT:-4000}
-      WORKSPACES_DIR: ${WORKSPACES_DIR:-/workspaces}
-    ports:
-      - "4000:4000"
-    volumes:
-      - workspaces:/workspaces
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
-  worker:
-    build:
-      context: .
-      dockerfile: apps/worker/Dockerfile
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: ${DATABASE_URL:-postgres://codementor:codementor@postgres:5432/codementor}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
-      WORKSPACES_DIR: ${WORKSPACES_DIR:-/workspaces}
+      WORKSPACES_DIR: /data/workspaces
+      DB_PATH: /data/db/repomind.db
+      PORT: "8000"
       HOME: /tmp
-      NPM_CONFIG_CACHE: /tmp/.npm
+    ports:
+      - "8000:8000"
     volumes:
-      - workspaces:/workspaces
-    read_only: true
+      - repomind_workspaces:/data/workspaces
+      - repomind_db:/data/db
     tmpfs:
       - /tmp:size=512m,mode=1777
-    cap_drop:
-      - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 2g
-    cpus: 2.0
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
 
-  web:
+  frontend:
     build:
-      context: .
-      dockerfile: apps/web/Dockerfile
+      context: ./frontend
+      dockerfile: Dockerfile
     restart: unless-stopped
     ports:
       - "3000:3000"
     depends_on:
-      - api
+      - backend
 
 volumes:
-  pgdata:
-  workspaces:
+  repomind_workspaces:
+  repomind_db:
